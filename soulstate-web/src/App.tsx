@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, AlertTriangle, CheckCircle2, Clock3, House, ScrollText } from 'lucide-react'
-import BuildPanel from './components/BuildPanel'
+import { AlertTriangle, ArrowDown } from 'lucide-react'
+import BuildDock from './components/BuildDock'
 import CityGrid from './components/CityGrid'
 import ConfirmModal from './components/ConfirmModal'
 import EndScreen from './components/EndScreen'
 import EventModal from './components/EventModal'
 import InfoModals, { type InfoModalType } from './components/InfoModals'
+import SidePanel from './components/SidePanel'
 import TopBar from './components/TopBar'
 import WaveBanner from './components/WaveBanner'
-import { BUILDINGS, GRID_SIZE, MORAL_CRISES, SAVE_KEY } from './constants/gameData'
+import { BUILDABLE_BUILDINGS, BUILDINGS, GRID_SIZE, MORAL_CRISES, SAVE_KEY } from './constants/gameData'
 import {
   advanceDay,
   buildAt,
@@ -20,6 +21,7 @@ import {
   getNextTurnResourceBalance,
   getHomelessPopulation,
   getPopulationCapacity,
+  getTurnProduction,
   hasAiBuilding,
   migrateHousing,
 } from './engine/gameEngine'
@@ -90,6 +92,11 @@ function App() {
   const [infoModal, setInfoModal] = useState<InfoModalType | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [confirmNewGame, setConfirmNewGame] = useState(false)
+  const [isBuildDockOpen, setIsBuildDockOpen] = useState(true)
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
+  const [lastReadLog, setLastReadLog] = useState(game.logs[0])
+  const hasUnreadLog = !isSidePanelOpen && game.logs[0] !== lastReadLog
+  const liveGame = game.status === null
 
   useEffect(() => {
     try {
@@ -107,19 +114,50 @@ function App() {
 
   const currentEvent: PendingEvent | undefined = game.pendingEvents[0]
   const balance = useMemo(() => getNextTurnResourceBalance(game), [game])
+  const forecast = useMemo(() => getTurnProduction(game), [game])
   const populationCapacity = getPopulationCapacity(game)
   const homelessPopulation = getHomelessPopulation(game)
-  const logTone = (entry: string) => {
-    if (/poraż|upad|zainfek|utracono|zamknięto|zamkn/i.test(entry)) return 'text-rose-300/80'
-    if (/zwycięstwo|przyjęto|oczyszczono|wzniesiono|sabotażysta porzucił/i.test(entry)) return 'text-emerald-200/80'
-    if (/kryzys|fala|atak|bilans/i.test(entry)) return 'text-amber-100/70'
-    return 'text-slate-400'
-  }
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+      if (infoModal || confirmNewGame || currentEvent || game.status) {
+        if (event.key === 'Escape' && !currentEvent && !game.status) {
+          setInfoModal(null)
+          setConfirmNewGame(false)
+        }
+        return
+      }
+
+      const key = event.key.toLowerCase()
+      if (key === 'b') setIsBuildDockOpen((open) => !open)
+      else if (key === 'l') {
+        setIsSidePanelOpen((open) => {
+          setLastReadLog(game.logs[0])
+          return !open
+        })
+      } else if (event.key === 'Escape') {
+        setSelectedBuilding(null)
+        setIsBuildDockOpen(false)
+      } else if (/^[1-7]$/.test(event.key)) {
+        const building = Object.values(BUILDABLE_BUILDINGS)[Number(event.key) - 1]
+        if (building && liveGame) {
+          setSelectedBuilding(building.id as Exclude<keyof typeof BUILDINGS, 'townHall'>)
+          setIsBuildDockOpen(true)
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [confirmNewGame, currentEvent, game.logs, game.status, infoModal, liveGame])
 
   const handleCellSelect = (index: number) => {
     const cell = game.grid[index]
     if (!cell) return
     setSelectedIndex(index)
+    if (!isBuildDockOpen) setIsBuildDockOpen(true)
     if (cell.buildingId || !selectedBuilding) return
     const definition = BUILDINGS[selectedBuilding]
     if (game.resources < definition.cost) {
@@ -163,10 +201,8 @@ function App() {
     setGame((state) => advanceDay(state))
   }
 
-  const liveGame = game.status === null
-
   return (
-    <main className="min-h-screen px-3 pb-8 pt-3 sm:px-5 sm:pt-4 lg:px-7">
+    <main className="app-shell flex h-dvh w-screen flex-col overflow-hidden">
       <TopBar
         day={game.day}
         resources={game.resources}
@@ -175,73 +211,73 @@ function App() {
         populationCapacity={populationCapacity}
         homelessPopulation={homelessPopulation}
         humanity={game.humanity}
+        humanityChange={forecast.humanity}
         naturalists={game.naturalists}
+        naturalistsChange={forecast.naturalists}
         innovators={game.innovators}
+        innovatorsChange={forecast.innovators}
         aiSignal={game.aiSignal}
+        aiSignalChange={forecast.aiSignal}
         onInfo={setInfoModal}
         onNewGame={handleNewGame}
       />
 
-      <div className="mx-auto mt-5 grid w-full max-w-[1500px] grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="status-tile"><span className="status-icon text-emerald-300"><CheckCircle2 size={16} /></span><span><strong>Ratusz aktywny</strong><small>5 zas. · +1% człowieczeństwa / turę</small></span></div>
-            <div className="status-tile"><span className="status-icon text-cyan-300"><House size={16} /></span><span><strong>Miejsca mieszkalne: {populationCapacity}</strong><small>{homelessPopulation} bezdomnych mieszkańców</small></span></div>
-            <div className="status-tile"><span className="status-icon text-amber-300"><Clock3 size={16} /></span><span><strong>Bilans {balance >= 0 ? '+' : ''}{balance} zasobów</strong><small>Po produkcji i utrzymaniu mieszkańców</small></span></div>
+      <div className="app-main flex min-h-0 flex-1 overflow-hidden">
+        <section className="map-column relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="map-stage relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3">
+            <div className="map-heading pointer-events-none absolute left-4 top-3 z-10 sm:left-5">
+              <p className="eyebrow">Ostatnie wolne miasto · Strefa 07</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-slate-400">Siatka 7×7 <span className="font-normal text-slate-600">· {game.grid.filter((cell) => cell.buildingId).length}/49 pól</span></p>
+            </div>
+            {currentEvent?.kind === 'wave' && <div className="pointer-events-none absolute left-1/2 top-3 z-10 hidden -translate-x-1/2 lg:block"><WaveBanner count={currentEvent.count} /></div>}
+            <CityGrid
+              state={game}
+              selectedBuilding={selectedBuilding}
+              dockOpen={isBuildDockOpen}
+              onSelectCell={handleCellSelect}
+              disabled={!liveGame || game.pendingEvents.length > 0}
+            />
+            {!isSidePanelOpen && (
+              <button
+                type="button"
+                className="floating-next-day"
+                onClick={handleAdvanceDay}
+                disabled={!liveGame || game.pendingEvents.length > 0}
+              >
+                <span>NASTĘPNY DZIEŃ</span>
+                <span className="floating-balance">Bilans: {balance >= 0 ? '+' : ''}{balance}</span>
+                <ArrowDown size={16} />
+              </button>
+            )}
           </div>
+          <BuildDock
+            state={game}
+            selectedBuilding={selectedBuilding}
+            isOpen={isBuildDockOpen}
+            disabled={!liveGame || game.pendingEvents.length > 0}
+            onSelect={setSelectedBuilding}
+            onToggle={() => setIsBuildDockOpen((open) => !open)}
+          />
+        </section>
 
-          {currentEvent?.kind === 'wave' && <WaveBanner count={currentEvent.count} />}
-
-          <CityGrid
+        <div className={`side-panel-wrap ${isSidePanelOpen ? 'side-panel-wrap-open' : 'side-panel-wrap-closed'}`}>
+          <SidePanel
             state={game}
             selectedIndex={selectedIndex}
-            selectedBuilding={selectedBuilding}
-            onSelectCell={handleCellSelect}
+            isOpen={isSidePanelOpen}
+            hasUnreadLog={hasUnreadLog}
+            disabled={!liveGame || game.pendingEvents.length > 0}
+            balance={balance}
+            onToggle={() => setIsSidePanelOpen((open) => {
+              setLastReadLog(game.logs[0])
+              return !open
+            })}
+            onNextDay={handleAdvanceDay}
             onClean={handleClean}
             onDemolish={(index) => setGame((state) => demolishAt(state, index))}
-            disabled={!liveGame || game.pendingEvents.length > 0}
           />
-
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <div className="flex items-start gap-2 rounded-xl border border-slate-800/70 bg-slate-900/45 px-3 py-3 text-[10px] leading-4 text-slate-500">
-              <ShieldAlertIcon />
-              <span><strong className="text-slate-300">Sygnał AI: {game.aiSignal}%.</strong> Im wyższy poziom, tym większe ryzyko ataku. Rady Etyki i Firewalle ograniczają zagrożenie.</span>
-            </div>
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-800/70 bg-slate-900/45 px-4 py-3 text-[10px] text-slate-500">
-              <Activity size={13} className="text-emerald-300" /> Pola <span className="font-semibold text-slate-300">{game.grid.filter((cell) => cell.buildingId).length}</span> / 49
-            </div>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-[184px]">
-          <BuildPanel
-            state={game}
-            selectedBuilding={selectedBuilding}
-            onSelect={setSelectedBuilding}
-            onNextDay={handleAdvanceDay}
-            disabled={!liveGame || game.pendingEvents.length > 0}
-          />
-          <section className="glass-panel flex min-h-[300px] flex-col overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
-              <div><p className="eyebrow">Wiadomości miejskie</p><h2 className="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-100"><ScrollText size={14} className="text-emerald-300" /> Log Zdarzeń Miasta</h2></div>
-              <span className="rounded-full border border-slate-700/70 bg-slate-950/50 px-2 py-1 text-[9px] text-slate-500">{game.logs.length} wpisów</span>
-            </div>
-            <div className="event-log flex-1 space-y-2 overflow-y-auto p-3">
-              {game.logs.map((entry, index) => (
-                <div key={`${entry}-${index}`} className="flex gap-2.5 rounded-lg border border-slate-800/55 bg-slate-950/25 p-2.5">
-                  <span className={`mt-0.5 size-1.5 shrink-0 rounded-full ${index === 0 ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.55)]' : 'bg-slate-700'}`} />
-                  <p className={`text-[10px] leading-[1.55] ${logTone(entry)}`}>{entry}</p>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 border-t border-slate-800/70 px-4 py-2 text-[9px] text-slate-600"><Activity size={11} /> Zapis automatyczny · stan synchronizowany lokalnie</div>
-          </section>
         </div>
       </div>
-
-      <footer className="mx-auto mt-6 flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-2 border-t border-slate-800/60 px-1 pt-3 text-[9px] uppercase tracking-[0.14em] text-slate-700">
-        <span>SOULSTATE · OSTATNI BASTION</span><span>Miasto wolnych ludzi · {game.day}/30</span>
-      </footer>
 
       {notice && <div role="status" className="fixed bottom-5 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-amber-300/20 bg-slate-900 px-4 py-3 text-xs text-amber-100 shadow-xl"><AlertTriangle size={15} className="text-amber-300" />{notice}</div>}
       {currentEvent && liveGame && <EventModal event={currentEvent} hasAiBuilding={hasAiBuilding(game)} onWaveDecision={handleWaveDecision} onCrisisDecision={handleCrisisDecision} />}
@@ -250,10 +286,6 @@ function App() {
       {confirmNewGame && <ConfirmModal onCancel={() => setConfirmNewGame(false)} onConfirm={handleConfirmNewGame} />}
     </main>
   )
-}
-
-function ShieldAlertIcon() {
-  return <AlertTriangle size={14} className="mt-0.5 shrink-0 text-rose-300" />
 }
 
 export default App
