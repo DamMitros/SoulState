@@ -1,4 +1,4 @@
-import { Activity, PanelRightClose, PanelRightOpen, ScrollText } from 'lucide-react'
+import { ArrowRight, PanelRightClose, PanelRightOpen, ScrollText } from 'lucide-react'
 import CityInspector from './CityInspector'
 import type { GameState } from '../types/game'
 
@@ -86,7 +86,7 @@ export default function SidePanel({
       <div className="shrink-0 border-t border-slate-800/70 p-3">
         <button type="button" onClick={onNextDay} disabled={disabled} className="next-day-button w-full">
           <span><span className="block text-xs font-bold tracking-[0.12em]">NASTĘPNY DZIEŃ</span><span className="mt-0.5 block text-[9px] font-medium text-emerald-950/65">Bilans: {balance >= 0 ? '+' : ''}{balance} zasobów</span></span>
-          <Activity size={17} />
+          <ArrowRight size={17} />
         </button>
       </div>
     </aside>

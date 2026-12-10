@@ -61,15 +61,15 @@ export default function InfoModals({ type, onClose }: InfoModalsProps) {
           </div>
         ) : (
           <div className="mt-5 space-y-4 text-[12px] leading-5 text-slate-400">
-            <p className="rounded-xl border border-slate-700/70 bg-slate-950/45 p-4">Projekt SoulState jawnie rozdziela odpowiedzialność za koncepcję, mechaniki i implementację oraz wykorzystanie narzędzi wspierających pracę.</p>
+            <p className="rounded-xl border border-slate-700/70 bg-slate-950/45 p-4">Poniżej znajduje się dokładny podział prac przy tworzeniu SoulState między mną a narzędziami AI.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-emerald-300/15 bg-emerald-400/[0.04] p-4">
                 <h3 className="font-semibold text-emerald-200">Autor projektu</h3>
-                <p className="mt-2">Koncepcja gry, projekt mechanik, architektura i kodowanie aplikacji oraz decyzje dotyczące rozgrywki.</p>
+                <p className="mt-2">Idea i założenia gry, projekt reguł i mechanik, konstrukcja wyborów moralnych, dobór stosu technologicznego oraz ostateczne decyzje projektowe i weryfikacja działania systemu.</p>
               </div>
               <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/[0.04] p-4">
                 <h3 className="font-semibold text-cyan-200">Wsparcie AI</h3>
-                <p className="mt-2">Pomoc przy redakcji opisów kryzysów moralnych oraz konsultacje balansu liczbowego. Ostateczne decyzje projektowe należą do autora.</p>
+                <p className="mt-2">Generowanie kodu źródłowego aplikacji na podstawie moich wytycznych, redakcja opisów kryzysów moralnych oraz konsultacje balansu liczbowego.</p>
               </div>
             </div>
             <p className="text-[10px] text-slate-600">Moduł informacyjny opisuje deklarowany podział pracy; nie oznacza autonomicznego podejmowania decyzji przez system w grze.</p>

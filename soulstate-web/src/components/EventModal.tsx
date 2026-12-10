@@ -16,7 +16,7 @@ export default function EventModal({ event, hasAiBuilding, onWaveDecision, onCri
 
   return (
     <div className="modal-backdrop">
-      <section role="dialog" aria-modal="true" aria-labelledby="event-title" className="glass-panel modal-card w-full max-w-xl overflow-hidden rounded-2xl border-slate-700/80">
+      <section role="dialog" aria-modal="true" aria-labelledby="event-title" className="glass-panel modal-card story-modal w-full max-w-xl overflow-hidden rounded-2xl border-slate-700/80">
         <div className={`h-1 w-full ${isWave ? 'bg-gradient-to-r from-emerald-500 via-emerald-300 to-cyan-400' : 'bg-gradient-to-r from-amber-400 via-rose-400 to-violet-400'}`} />
         <div className="p-5 sm:p-7">
           <div className="flex items-start justify-between gap-4">
@@ -26,7 +26,7 @@ export default function EventModal({ event, hasAiBuilding, onWaveDecision, onCri
               </span>
               <div>
                 <p className="eyebrow">{isWave ? 'Zdarzenie przy bramie' : `Kryzys moralny · Dzień ${event.id.split('-')[1]}`}</p>
-                <h2 id="event-title" className="mt-1 text-lg font-semibold text-slate-100">{isWave ? 'Fala ocaleńców' : crisis!.title}</h2>
+                <h2 id="event-title" className="story-modal-title mt-1 text-lg font-semibold text-slate-100">{isWave ? 'Fala ocaleńców' : crisis!.title}</h2>
               </div>
             </div>
             <span className="rounded-lg border border-rose-400/15 bg-rose-400/[0.06] px-2 py-1 text-[9px] uppercase tracking-wider text-rose-300"><ShieldAlert size={11} className="mr-1 inline" /> Wymagana decyzja</span>
@@ -35,7 +35,7 @@ export default function EventModal({ event, hasAiBuilding, onWaveDecision, onCri
           {isWave ? (
             <>
               <div className="my-5 rounded-xl border border-slate-700/70 bg-slate-950/45 p-4">
-                <p className="text-sm leading-6 text-slate-300">Pod bramą czeka <strong className="text-emerald-200">{event.count} osób</strong>, które uciekły z Dzikiej Strefy. Wśród nich może ukrywać się sabotażysta.</p>
+                <p className="story-modal-copy text-sm leading-6 text-slate-300">Pod bramą czeka <strong className="text-emerald-200">{event.count} osób</strong>, które uciekły z Dzikiej Strefy. Wśród nich może ukrywać się sabotażysta.</p>
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">Twoja decyzja określi, czy miasto postawi na azyl, algorytmiczną selekcję czy izolację.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -59,7 +59,7 @@ export default function EventModal({ event, hasAiBuilding, onWaveDecision, onCri
           ) : (
             <>
               <div className="my-5 rounded-xl border border-slate-700/70 bg-slate-950/45 p-4">
-                <p className="text-sm leading-6 text-slate-300">{crisis!.story}</p>
+                <p className="story-modal-copy text-sm leading-6 text-slate-300">{crisis!.story}</p>
                 <p className="mt-3 inline-flex rounded-full border border-amber-300/15 bg-amber-300/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200">{crisis!.right}</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">

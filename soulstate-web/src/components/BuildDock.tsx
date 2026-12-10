@@ -1,4 +1,4 @@
-import { Activity, Cpu, Factory, HeartHandshake, House, LockKeyhole, Shield, Sprout, Users, Zap } from 'lucide-react'
+import { Cpu, Factory, HeartHandshake, House, LockKeyhole, Shield, Sprout, Users, Zap } from 'lucide-react'
 import { BUILDABLE_BUILDINGS } from '../constants/gameData'
 import type { BuildingId, GameState } from '../types/game'
 
@@ -42,7 +42,7 @@ export default function BuildDock({
   onToggle,
 }: BuildDockProps) {
   return (
-    <section className="build-dock shrink-0 border-t border-slate-800/80 bg-slate-950/85 px-3 pb-2 pt-1.5 backdrop-blur-xl">
+    <section className="build-dock shrink-0 border-t border-white/[0.09] px-3 pb-2 pt-1.5">
       <div className="mb-1.5 flex justify-center">
         <button
           type="button"
@@ -55,7 +55,7 @@ export default function BuildDock({
         </button>
       </div>
       {isOpen && (
-        <div className="grid grid-cols-7 gap-1.5 xl:gap-2.5">
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
           {buildings.map((building, index) => {
             const Icon = iconById[building.id as keyof typeof iconById]
             const active = selectedBuilding === building.id
@@ -85,12 +85,6 @@ export default function BuildDock({
             )
           })}
         </div>
-      )}
-      {!isOpen && (
-        <p className="pb-0.5 text-center text-[9px] text-slate-600">
-          <Activity size={10} className="mr-1 inline text-emerald-400" />
-          {selectedBuilding ? `Wybrano: ${buildings.find((building) => building.id === selectedBuilding)?.name} · kliknij puste pole` : 'Plansza gotowa · naciśnij B, aby rozbudować miasto'}
-        </p>
       )}
     </section>
   )

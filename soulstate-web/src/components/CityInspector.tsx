@@ -38,10 +38,12 @@ export default function CityInspector({
     <section className="side-inspector glass-panel shrink-0 rounded-xl p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="eyebrow">Pole {cell.x + 1}.{cell.y + 1}</p>
+          <p className="eyebrow">Pole [{String.fromCharCode(65 + cell.x)}{cell.y + 1}]</p>
           <h2 className="mt-1 truncate text-sm font-semibold text-slate-100">{building.name}</h2>
         </div>
-        {cell.infected && <span className="rounded border border-rose-400/20 bg-rose-400/10 px-1.5 py-1 text-[8px] font-bold uppercase tracking-wider text-rose-300">Infekcja</span>}
+        <span className={`rounded border px-1.5 py-1 text-[8px] font-bold uppercase tracking-wider ${cell.infected ? 'border-rose-400/20 bg-rose-400/10 text-rose-300' : 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300'}`}>
+          {cell.infected ? 'Infekcja' : 'Aktywny'}
+        </span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
         <div className="inspector-stat"><Zap size={11} className="text-amber-300" /><span>{cell.infected ? '−5' : `${building.resources > 0 ? '+' : ''}${building.resources}`} zas./turę</span></div>

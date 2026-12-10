@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDown } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Building2, Orbit, X } from 'lucide-react'
+import AstralCanvas from './components/AstralCanvas'
 import BuildDock from './components/BuildDock'
 import CityGrid from './components/CityGrid'
 import ConfirmModal from './components/ConfirmModal'
@@ -94,6 +95,8 @@ function App() {
   const [confirmNewGame, setConfirmNewGame] = useState(false)
   const [isBuildDockOpen, setIsBuildDockOpen] = useState(true)
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
+  const [isometricView, setIsometricView] = useState(true)
+  const [shockwave, setShockwave] = useState<{ id: number; x: number; y: number } | null>(null)
   const [lastReadLog, setLastReadLog] = useState(game.logs[0])
   const hasUnreadLog = !isSidePanelOpen && game.logs[0] !== lastReadLog
   const liveGame = game.status === null
@@ -117,6 +120,11 @@ function App() {
   const forecast = useMemo(() => getTurnProduction(game), [game])
   const populationCapacity = getPopulationCapacity(game)
   const homelessPopulation = getHomelessPopulation(game)
+  const occupiedCells = game.grid.filter((cell) => cell.buildingId).length
+
+  const emitShockwave = (x: number, y: number) => {
+    setShockwave((previous) => ({ id: (previous?.id ?? 0) + 1, x, y }))
+  }
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -153,9 +161,10 @@ function App() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [confirmNewGame, currentEvent, game.logs, game.status, infoModal, liveGame])
 
-  const handleCellSelect = (index: number) => {
+  const handleCellSelect = (index: number, point: { x: number; y: number }) => {
     const cell = game.grid[index]
     if (!cell) return
+    emitShockwave(point.x, point.y)
     setSelectedIndex(index)
     if (!isBuildDockOpen) setIsBuildDockOpen(true)
     if (cell.buildingId || !selectedBuilding) return
@@ -196,13 +205,15 @@ function App() {
   }
 
   const handleAdvanceDay = () => {
+    emitShockwave(window.innerWidth / 2, window.innerHeight / 2)
     setSelectedBuilding(null)
     setSelectedIndex(null)
     setGame((state) => advanceDay(state))
   }
 
   return (
-    <main className="app-shell flex h-dvh w-screen flex-col overflow-hidden">
+    <main className="app-shell relative z-10 flex h-dvh w-screen flex-col overflow-hidden bg-[#040507] text-[#f4f1ea]">
+      <AstralCanvas shockwave={shockwave} />
       <TopBar
         day={game.day}
         resources={game.resources}
@@ -225,15 +236,45 @@ function App() {
       <div className="app-main flex min-h-0 flex-1 overflow-hidden">
         <section className="map-column relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="map-stage relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3">
-            <div className="map-heading pointer-events-none absolute left-4 top-3 z-10 sm:left-5">
-              <p className="eyebrow">Ostatnie wolne miasto · Strefa 07</p>
-              <p className="mt-0.5 text-[10px] font-semibold text-slate-400">Siatka 7×7 <span className="font-normal text-slate-600">· {game.grid.filter((cell) => cell.buildingId).length}/49 pól</span></p>
+            <div className="scene-controls absolute left-3 top-3 z-20 flex items-center gap-2 sm:left-4">
+              <button
+                type="button"
+                className="camera-toggle"
+                aria-pressed={isometricView}
+                onClick={() => setIsometricView((view) => !view)}
+              >
+                <Orbit size={13} />
+                {isometricView ? '2.5D' : '2D'}
+              </button>
+              {selectedBuilding && (
+                <span className="building-mode-badge">
+                  Budowa: {BUILDINGS[selectedBuilding].name}
+                  <button
+                    type="button"
+                    aria-label="Anuluj budowę"
+                    title="Anuluj budowę · Esc"
+                    onClick={() => setSelectedBuilding(null)}
+                  >
+                    <X size={12} />
+                    <kbd>ESC</kbd>
+                  </button>
+                </span>
+              )}
+            </div>
+            <div
+              className="map-occupancy pointer-events-none absolute bottom-3 left-4 z-10"
+              aria-label={`Liczba zabudowanych pól: ${occupiedCells}`}
+              title="Liczba zabudowanych pól"
+            >
+              <Building2 size={12} />
+              <span>{occupiedCells}</span>
             </div>
             {currentEvent?.kind === 'wave' && <div className="pointer-events-none absolute left-1/2 top-3 z-10 hidden -translate-x-1/2 lg:block"><WaveBanner count={currentEvent.count} /></div>}
             <CityGrid
               state={game}
               selectedBuilding={selectedBuilding}
               dockOpen={isBuildDockOpen}
+              isometric={isometricView}
               onSelectCell={handleCellSelect}
               disabled={!liveGame || game.pendingEvents.length > 0}
             />
@@ -246,7 +287,7 @@ function App() {
               >
                 <span>NASTĘPNY DZIEŃ</span>
                 <span className="floating-balance">Bilans: {balance >= 0 ? '+' : ''}{balance}</span>
-                <ArrowDown size={16} />
+                <ArrowRight size={16} />
               </button>
             )}
           </div>
